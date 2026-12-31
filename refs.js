@@ -181,11 +181,6 @@
     return parts.join(" ");
   }
 
-  function sortKey(e) {
-    const a = authorsOf(e)[0];
-    return `${a ? a.last : delatex(e.fields.title || "")} ${e.fields.year || ""}`.toLowerCase();
-  }
-
   // --- Page --------------------------------------------------------------
 
   async function render() {
@@ -205,6 +200,8 @@
       return;
     }
 
+    const main = document.getElementById("thesis-draft");
+    const mainCited = new Set();
     const citations = [];
     const cited = new Set();
     for (const a of document.querySelectorAll('a[href^="#"]')) {
@@ -212,6 +209,7 @@
       const e = entries[key];
       if (e) {
         cited.add(key);
+        if (main?.contains(a)) mainCited.add(key);
         citations.push({ link: a, entry: e });
       } else if (key && !document.getElementById(key)) {
         a.classList.add("cite-missing");
@@ -220,9 +218,11 @@
       }
     }
 
-    const shown = section.dataset.nocite === "all" ? Object.keys(entries) : [...cited];
-    const ordered = shown.map(k => entries[k])
-      .sort((x, y) => sortKey(x).localeCompare(sortKey(y)));
+    const shown = new Set([...mainCited, ...cited]);
+    if (section.dataset.nocite === "all") {
+      for (const key of Object.keys(entries)) shown.add(key);
+    }
+    const ordered = [...shown].map(k => entries[k]);
     const numbers = new Map(ordered.map((e, index) => [e.key, index + 1]));
     list.innerHTML = ordered.map(e => `<li id="${esc(e.key)}">${formatEntry(e)}</li>`)
       .join("\n");
